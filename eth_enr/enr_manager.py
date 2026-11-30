@@ -13,7 +13,7 @@ from eth_enr.typing import ENR_KV
 
 
 class ENRManager(ENRManagerAPI):
-    _enr_db: ENRDatabaseAPI
+    _enr_db: Optional[ENRDatabaseAPI]
     _enr: ENRAPI
     _node_id: NodeID
     _identity_scheme_registry: IdentitySchemeRegistryAPI
@@ -23,7 +23,7 @@ class ENRManager(ENRManagerAPI):
     def __init__(
         self,
         private_key: keys.PrivateKey,
-        enr_db: ENRDatabaseAPI,
+        enr_db: Optional[ENRDatabaseAPI] = None,
         kv_pairs: Optional[Mapping[bytes, bytes]] = None,
         identity_scheme_registry: IdentitySchemeRegistryAPI = default_identity_scheme_registry,  # noqa: E501
     ) -> None:
@@ -48,6 +48,16 @@ class ENRManager(ENRManagerAPI):
             identity_scheme_registry=self._identity_scheme_registry,
         ).to_signed_enr(self._private_key.to_bytes())
         self._node_id = minimal_enr.node_id
+
+        if self._enr_db is None:
+            # Without a database there is no stored record to resume from.
+            self._enr = minimal_enr
+            self.logger.info(
+                "ENR created: seq=%d  enr=%r",
+                minimal_enr.sequence_number,
+                minimal_enr,
+            )
+            return
 
         try:
             base_enr = self._enr_db.get_enr(minimal_enr.node_id)
@@ -97,7 +107,8 @@ class ENRManager(ENRManagerAPI):
                 kv_pairs=merged_kv_pairs,
                 identity_scheme_registry=self._identity_scheme_registry,
             ).to_signed_enr(self._private_key.to_bytes())
-            self._enr_db.set_enr(self._enr)
+            if self._enr_db is not None:
+                self._enr_db.set_enr(self._enr)
             self.logger.info(
                 "ENR Updated: seq=%d  enr=%r", self.enr.sequence_number, self.enr
             )

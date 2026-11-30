@@ -1,0 +1,2 @@
+Make the ``database`` argument of ``ENRManager`` optional. Without a database the manager
+keeps its record in memory only and does not read or write any stored record.

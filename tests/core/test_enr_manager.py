@@ -75,3 +75,14 @@ def test_enr_manager_update_api(enr_db):
 
     with pytest.raises(KeyError):
         enr_c[b"unicorns"]
+
+
+def test_enr_manager_works_without_database():
+    private_key = PrivateKeyFactory()
+    enr_manager = ENRManager(private_key)
+    assert enr_manager.enr
+    assert enr_manager.enr.node_id
+
+    enr_manager.update((b"tcp", (30303).to_bytes(2, "big")))
+    assert enr_manager.enr.sequence_number == 2
+    assert enr_manager.enr[b"tcp"] == (30303).to_bytes(2, "big")
