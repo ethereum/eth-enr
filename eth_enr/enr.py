@@ -136,7 +136,11 @@ class UnsignedENR(ENRCommon, UnsignedENRAPI):
         )
 
     def __eq__(self, other: Any) -> bool:
-        return other.__class__ is self.__class__ and dict(other) == dict(self)
+        return (
+            other.__class__ is self.__class__
+            and other.sequence_number == self.sequence_number
+            and dict(other) == dict(self)
+        )
 
     def __hash__(self) -> int:
         sorted_key_value_pairs = tuple(sorted(self.items(), key=operator.itemgetter(0)))
